@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart HTML Editor Pro</title>
+
+<style>
+:root{
+    --bg:linear-gradient(135deg,#0a0f1f,#050812);
+    --panel:rgba(22,27,34,.85);
+    --border:rgba(255,255,255,.08);
+    --text:#eaf2ff;
+    --muted:#9aa4b2;
+    --accent:#7aa2ff;
+    --accent-glow:0 0 12px #7aa2ff;
+    --success:#3ddc84;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    font-family:Segoe UI,system-ui;
+    background:var(--bg);
+    color:var(--text);
+}
+
+/* ===== Toolbar ===== */
+.toolbar{
+    display:flex;
+    gap:10px;
+    padding:12px;
+    background:var(--panel);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+}
+
+.toolbar input{
+    flex:1;
+    padding:9px 12px;
+    background:#050812;
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    outline:none;
+}
+
+.toolbar input:focus{
+    border-color:var(--accent);
+    box-shadow:var(--accent-glow);
+}
+
+/* ===== Buttons ===== */
+.btn{
+    padding:9px 18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+    transition:.25s;
+}
+
+.btn-find{
+    background:#1c2233;
+    color:#fff;
+}
+
+.btn-save{
+    background:var(--success);
+    color:#012b1a;
+}
+
+.btn:hover{
+    transform:translateY(-1px);
+    box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+
+/* ===== Tabs ===== */
+.tabs{
+    display:flex;
+    background:var(--panel);
+    backdrop-filter:blur(10px);
+}
+
+.tab-btn{
+    flex:1;
+    padding:14px;
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-weight:600;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.tab-btn.active{
+    color:var(--accent);
+    background:rgba(122,162,255,.08);
+    box-shadow:inset 0 -2px 0 var(--accent);
+}
+
+/* ===== Content ===== */
+.content{flex:1;position:relative}
+
+.page{
+    position:absolute;
+    inset:0;
+    display:none;
+}
+
+.page.active{display:flex}
+
+/* ===== Editor ===== */
+.editor-wrap{
+    display:flex;
+    width:100%;
+    height:100%;
+}
+
+.line-numbers{
+    width:55px;
+    background:#03050c;
+    color:#6f7a8a;
+    padding:16px 10px;
+    text-align:right;
+    font-family:Consolas,monospace;
+    font-size:15px;
+    user-select:none;
+    overflow:hidden;
+    border-right:1px solid var(--border);
+}
+
+textarea{
+    flex:1;
+    background:transparent;
+    color:var(--text);
+    border:none;
+    padding:16px;
+    font-family:Consolas,monospace;
+    font-size:15px;
+    resize:none;
+    outline:none;
+    line-height:1.7;
+}
+
+/* ===== Preview ===== */
+iframe{
+    width:100%;
+    height:100%;
+    border:none;
+    background:white;
+}
+
+/* ===== Status ===== */
+.status-bar{
+    padding:7px 16px;
+    font-size:12px;
+    color:var(--muted);
+    background:var(--panel);
+    backdrop-filter:blur(10px);
+    border-top:1px solid var(--border);
+    text-align:right;
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+    <input id="search-input" placeholder="কোড খুঁজুন...">
+    <button class="btn btn-find" onclick="searchText()">Find</button>
+    <button class="btn btn-save" onclick="saveToFile()">Save</button>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="openTab('code',this)">Code</button>
+    <button class="tab-btn" onclick="openTab('preview',this)">Output</button>
+</div>
+
+<div class="content">
+
+    <div id="code" class="page active">
+        <div class="editor-wrap">
+            <div class="line-numbers" id="lines">1</div>
+            <textarea id="codeInput" spellcheck="false"></textarea>
+        </div>
+    </div>
+
+    <div id="preview" class="page">
+        <iframe id="output"></iframe>
+    </div>
+
+</div>
+
+<div class="status-bar" id="status">Ready…</div>
+
+<script>
+const codeInput = document.getElementById("codeInput");
+const lines = document.getElementById("lines");
+
+function updateLines(){
+    const count = codeInput.value.split("\n").length;
+    lines.innerHTML = Array.from({length:count},(_,i)=>i+1).join("<br>");
+}
+
+function update(){
+    updateLines();
+    localStorage.setItem("html_code", codeInput.value);
+
+    const doc = document.getElementById("output").contentWindow.document;
+    doc.open();
+    doc.write(codeInput.value);
+    doc.close();
+
+    document.getElementById("status").innerText="Auto-saved ✓";
+}
+
+function saveToFile(){
+    const blob = new Blob([codeInput.value],{type:"text/html"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download="index.html";
+    a.click();
+    document.getElementById("status").innerText="File downloaded ✔";
+}
+
+function openTab(id,btn){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    btn.classList.add("active");
+    if(id==="preview") update();
+}
+
+function searchText(){
+    const t=document.getElementById("search-input").value;
+    if(!t)return;
+    const i=codeInput.value.indexOf(t);
+    if(i>=0){
+        codeInput.focus();
+        codeInput.setSelectionRange(i,i+t.length);
+    }else alert("পাওয়া যায়নি!");
+}
+
+document.addEventListener("keydown",e=>{
+    if(e.ctrlKey && e.key==="s"){
+        e.preventDefault();
+        saveToFile();
+    }
+});
+
+window.onload=()=>{
+    codeInput.value = localStorage.getItem("html_code") ||
+`<!DOCTYPE html>
+<html>
+<body>
+<h1>Welcome To TpX Html Editor</h1>
+<p>Modern HTML Editor Ready!</p>
+</body>
+</html>`;
+    update();
+};
+
+codeInput.addEventListener("input",update);
+codeInput.addEventListener("scroll",()=>{
+    lines.scrollTop = codeInput.scrollTop;
+});
+</script>
+
+</body>
+</html>
